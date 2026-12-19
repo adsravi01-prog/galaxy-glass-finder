@@ -6,7 +6,6 @@
 <style>
 :root{font-family:system-ui,-apple-system,Arial,sans-serif;color:#182334;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}main{max-width:720px;margin:auto;padding:14px 14px 40px}header{background:#10243a;color:white;border-radius:18px;padding:20px;margin:4px 0 14px}h1{font-size:23px;margin:0}header p{font-size:12px;opacity:.8;margin:6px 0 0}.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.tab{background:white;color:#25364a;border:1px solid #dce4ed;margin:0;padding:12px 8px}.tab.active{background:#176b4b;color:white;border-color:#176b4b}.card{background:white;border:1px solid #e1e7ef;border-radius:16px;padding:16px;margin:12px 0}h2{font-size:18px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;padding:13px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;background:white;color:#182334}button{border:0;border-radius:10px;padding:12px 14px;background:#176b4b;color:white;font-size:15px;font-weight:650;width:100%;margin-top:10px}.light{background:#edf4f0;color:#176b4b}.muted{color:#68778a;font-size:13px}.result{border:1px solid #dce9e1;background:#f5faf6;border-radius:12px;padding:12px;margin-top:9px}.boxname{font-size:20px;font-weight:750;color:#176b4b}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #edf0f4;padding:11px 0}.row button{width:auto;margin:0}.hidden{display:none!important}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf4f0;color:#176b4b;font-size:12px}.danger{background:#fff0f0;color:#a22}.notice{padding:10px;border-radius:10px;background:#fff8e8;color:#78530a;font-size:13px}.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.topline button{width:auto;margin:0}.status{font-size:12px;opacity:.85}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body><main>
 <header><div class="topline"><div><h1>Galaxy Store Manager</h1><p>GALAXY MOBILE GALLERY · JULWANIYA</p></div><span class="pill" id="role">Search mode</span></div><p class="status" id="status">डेटाबेस से कनेक्ट हो रहा है…</p></header>
@@ -38,6 +37,7 @@
 <div class="notice">नोट: Owner PIN इस डिवाइस के ब्राउज़र में सेव होता है। मौजूदा Public database policy के कारण यह असली server-side सुरक्षा नहीं है।</div>
 </main>
 <script>
+function bootApp(){
 const URL="https://mneojzaxzphpuwmbusja.supabase.co";
 const KEY="sb_publishable_9syaYYHbTO_CufWy4tQFUw_-WSGPyqi";
 const db=window.supabase.createClient(URL,KEY);
@@ -49,7 +49,8 @@ function setOwner(v){owner=v;document.querySelectorAll(".owner").forEach(x=>x.cl
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
  try{
-  const [b,g,s]=await Promise.all([db.from("boxes").select("id,box_name,created_at").order("box_name"),db.from("glass_models").select("id,model_name,box_id").order("model_name"),db.from("inventory_items").select("id,category,item_name,location,quantity").order("item_name")]);
+  const requests=Promise.all([db.from("boxes").select("id,box_name,created_at").order("box_name"),db.from("glass_models").select("id,model_name,box_id").order("model_name"),db.from("inventory_items").select("id,category,item_name,location,quantity").order("item_name")]);
+  const [b,g,s]=await Promise.race([requests,new Promise((_,reject)=>setTimeout(()=>reject(new Error("डेटाबेस से जवाब आने में 15 सेकंड से अधिक लग रहे हैं।")),15000))]);
   if(b.error)throw b.error;if(g.error)throw g.error;if(s.error)throw s.error;
   boxes=b.data||[];glass=g.data||[];stock=s.data||[];
   $("status").textContent="डेटाबेस कनेक्ट है · "+boxes.length+" Glass Box · "+glass.length+" Glass मॉडल";
@@ -81,4 +82,14 @@ $("setupPin").onclick=()=>{const p=prompt("नया Owner PIN बनाएं (
 $("unlock").onclick=()=>{const saved=localStorage.getItem("galaxy_owner_pin");if(!saved)return alert("पहले PIN बनाएं");if($("pin").value!==saved)return alert("गलत PIN");setOwner(true);$("pin").value=""};
 $("lock").onclick=()=>setOwner(false);
 load();
+}
+(function loadSupabaseLibrary(){
+ const sources=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+ function attempt(i){
+  if(i>=sources.length){document.getElementById("status").textContent="Supabase लाइब्रेरी लोड नहीं हुई। इंटरनेट बदलकर पेज Refresh करें।";document.getElementById("allboxes").textContent="कनेक्शन शुरू नहीं हो पाया।";return;}
+  const script=document.createElement("script");script.src=sources[i];script.onload=()=>{if(window.supabase&&window.supabase.createClient){try{bootApp()}catch(e){document.getElementById("status").textContent="ऐप शुरू करने में दिक्कत: "+(e.message||e)}}else{attempt(i+1)}};
+  script.onerror=()=>attempt(i+1);document.head.appendChild(script);
+ }
+ attempt(0);
+})();
 </script></body></html>
