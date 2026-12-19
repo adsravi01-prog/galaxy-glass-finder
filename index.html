@@ -1,254 +1,84 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827">
-<title>Galaxy Glass Finder</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10243a"><title>Galaxy Store Manager</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f4f8;color:#172033;font-family:Arial,sans-serif}
-main{max-width:600px;margin:auto;padding:16px}
-header{background:#101827;color:white;padding:24px;border-radius:18px;margin-bottom:16px}
-h1{margin:0;font-size:25px}
-.sub{font-size:12px;opacity:.7;margin-top:7px}
-.card{background:white;padding:17px;border-radius:16px;margin:13px 0;border:1px solid #e4e8ef}
-h2{font-size:18px;margin:0 0 12px}
-label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
-input,textarea,select{width:100%;padding:13px;border:1px solid #d5dce6;border-radius:10px;font-size:16px;background:white}
-button{padding:13px;border:0;border-radius:10px;background:#176b45;color:white;font-size:15px;font-weight:bold;width:100%;margin-top:10px}
-.secondary{background:#eaf2ed;color:#176b45}
-.danger{background:#fff0f0;color:#b42318;width:auto;padding:9px}
-.result{background:#f3faf5;border:1px solid #dcebe1;padding:13px;border-radius:12px;margin-top:10px}
-.box{font-size:22px;color:#176b45;font-weight:bold}
-.small{font-size:13px;color:#687386}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eee}
-.item button{width:auto;margin:0}
+:root{font-family:system-ui,-apple-system,Arial,sans-serif;color:#182334;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}main{max-width:720px;margin:auto;padding:14px 14px 40px}header{background:#10243a;color:white;border-radius:18px;padding:20px;margin:4px 0 14px}h1{font-size:23px;margin:0}header p{font-size:12px;opacity:.8;margin:6px 0 0}.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.tab{background:white;color:#25364a;border:1px solid #dce4ed;margin:0;padding:12px 8px}.tab.active{background:#176b4b;color:white;border-color:#176b4b}.card{background:white;border:1px solid #e1e7ef;border-radius:16px;padding:16px;margin:12px 0}h2{font-size:18px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;padding:13px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;background:white;color:#182334}button{border:0;border-radius:10px;padding:12px 14px;background:#176b4b;color:white;font-size:15px;font-weight:650;width:100%;margin-top:10px}.light{background:#edf4f0;color:#176b4b}.muted{color:#68778a;font-size:13px}.result{border:1px solid #dce9e1;background:#f5faf6;border-radius:12px;padding:12px;margin-top:9px}.boxname{font-size:20px;font-weight:750;color:#176b4b}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #edf0f4;padding:11px 0}.row button{width:auto;margin:0}.hidden{display:none!important}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf4f0;color:#176b4b;font-size:12px}.danger{background:#fff0f0;color:#a22}.notice{padding:10px;border-radius:10px;background:#fff8e8;color:#78530a;font-size:13px}.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.topline button{width:auto;margin:0}.status{font-size:12px;opacity:.85}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
-<main>
-<header>
-<h1>Galaxy Glass Finder</h1>
-<div class="sub">GALAXY MOBILE GALLERY · JULWANIYA</div>
-<div class="sub">OFFLINE MOBILE APP</div>
-</header>
-
-<section class="card">
-<h2>मोबाइल मॉडल खोजें</h2>
-<input id="search" placeholder="जैसे Samsung A15">
-<div id="results" class="small" style="margin-top:12px">मॉडल सर्च करें।</div>
+<body><main>
+<header><div class="topline"><div><h1>Galaxy Store Manager</h1><p>GALAXY MOBILE GALLERY · JULWANIYA</p></div><span class="pill" id="role">Search mode</span></div><p class="status" id="status">डेटाबेस से कनेक्ट हो रहा है…</p></header>
+<div class="tabs" id="tabs">
+<button class="tab active" data-tab="glass">Glass Finder</button><button class="tab" data-tab="covers">Cover Finder</button><button class="tab" data-tab="accessories">Accessories</button><button class="tab" data-tab="other">Other Stock</button>
+</div>
+<section id="glass" class="module">
+<div class="card"><h2>ग्लास मॉडल खोजें</h2><input id="gsearch" placeholder="जैसे Samsung A15" autocomplete="off"><div id="gresults" class="muted" style="margin-top:10px">मॉडल का नाम लिखें।</div></div>
+<div class="card owner hidden"><h2>नया Box जोड़ें</h2><input id="boxname" placeholder="जैसे Box-017"><button id="addbox">+ Box जोड़ें</button></div>
+<div class="card owner hidden"><h2>Box में मॉडल जोड़ें</h2><label>Box चुनें</label><select id="boxselect"><option value="">Box चुनें</option></select><label>मॉडल नाम (हर लाइन में एक)</label><textarea id="models" rows="5" placeholder="Samsung A15&#10;Vivo Y16&#10;Redmi 13C"></textarea><button id="addmodels">मॉडल सेव करें</button></div>
+<div class="card"><h2>सभी Glass Box</h2><div id="allboxes" class="muted">लोड हो रहा है…</div></div>
 </section>
-
-<section class="card">
-<h2>नया Box जोड़ें</h2>
-<input id="boxname" placeholder="Box नंबर जैसे BOX-017">
-<button onclick="addBox()">+ नया Box जोड़ें</button>
+<section id="covers" class="module hidden">
+<div class="card"><h2>Cover मॉडल खोजें</h2><input id="csearch" placeholder="मोबाइल मॉडल खोजें"><div id="cresults" class="muted" style="margin-top:10px">मॉडल का नाम लिखें।</div></div>
+<div class="card owner hidden"><h2>Cover स्टॉक जोड़ें</h2><label>मोबाइल मॉडल</label><input id="cmodel" placeholder="जैसे iPhone 13"><label>Rack / जगह</label><input id="clocation" placeholder="जैसे Rack A-2"><label>Quantity (वैकल्पिक)</label><input id="cqty" type="number" min="0" placeholder="1"><button id="cadd">Cover सेव करें</button></div>
+<div class="card owner hidden"><h2>Cover स्टॉक</h2><div id="coverlist" class="muted">लोड हो रहा है…</div></div>
 </section>
-
-<section class="card">
-<h2>Box में मॉडल जोड़ें</h2>
-<label>Box चुनें</label>
-<select id="boxselect">
-<option value="">Box चुनें</option>
-</select>
-<label>मॉडल नाम (हर लाइन में एक)</label>
-<textarea id="models" rows="5" placeholder="Samsung A15&#10;Vivo Y16&#10;Redmi 13C"></textarea>
-<button onclick="addModels()">मॉडल सेव करें</button>
+<section id="accessories" class="module hidden">
+<div class="card"><h2>Accessories खोजें</h2><input id="asearch" placeholder="जैसे Type-C cable"><div id="aresults" class="muted" style="margin-top:10px">नाम लिखें।</div></div>
+<div class="card owner hidden"><h2>Accessories स्टॉक जोड़ें</h2><label>Item नाम</label><input id="aname" placeholder="जैसे Type-C cable"><label>Quantity</label><input id="aqty" type="number" min="0" value="1"><label>Rack / जगह</label><input id="alocation" placeholder="जैसे Counter drawer"><button id="aadd">स्टॉक सेव करें</button></div>
+<div class="card owner hidden"><h2>सभी Accessories</h2><div id="alist" class="muted">लोड हो रहा है…</div></div>
 </section>
-
-<section class="card">
-<h2>सभी Box</h2>
-<div id="allboxes" class="small">कोई Box नहीं है।</div>
+<section id="other" class="module hidden">
+<div class="card"><h2>Other Stock खोजें</h2><input id="osearch" placeholder="आइटम का नाम"><div id="oresults" class="muted" style="margin-top:10px">नाम लिखें।</div></div>
+<div class="card owner hidden"><h2>Other Stock जोड़ें</h2><label>Item नाम</label><input id="oname" placeholder="आइटम का नाम"><label>Quantity</label><input id="oqty" type="number" min="0" value="1"><label>Rack / जगह</label><input id="olocation" placeholder="जगह"><button id="oadd">स्टॉक सेव करें</button></div>
+<div class="card owner hidden"><h2>सभी Other Stock</h2><div id="olist" class="muted">लोड हो रहा है…</div></div>
 </section>
-
-<section class="card">
-<h2>डेटा Backup / Restore</h2>
-<p class="small">अपना डेटा सुरक्षित रखने के लिए Backup डाउनलोड करें।</p>
-<button class="secondary" onclick="backup()">Backup डाउनलोड करें</button>
-<label>Backup Restore करें</label>
-<input type="file" id="restorefile" accept=".json">
-<button class="secondary" onclick="restore()">Restore करें</button>
-</section>
-
-<p class="small" style="text-align:center">
-डेटा आपके इसी iPhone में सेव होगा।
-</p>
+<section class="card"><div class="topline"><div><h2 style="margin:0">Owner Mode</h2><div class="muted">स्टॉक जोड़ने और बदलने के लिए</div></div><span class="pill" id="modepill">Search only</span></div><div id="ownerlogin"><label>Owner PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="PIN डालें"><button id="unlock">Owner Mode खोलें</button><button class="light" id="setupPin">पहली बार PIN बनाएं / PIN बदलें</button></div><div id="ownerlogout" class="hidden"><button class="danger" id="lock">Owner Mode बंद करें</button></div></section>
+<div class="notice">नोट: Owner PIN इस डिवाइस के ब्राउज़र में सेव होता है। मौजूदा Public database policy के कारण यह असली server-side सुरक्षा नहीं है।</div>
 </main>
-
 <script>
-const KEY="galaxy_glass_offline_v1";
-
-let db;
-try {
- db=JSON.parse(localStorage.getItem(KEY)) || {boxes:[]};
- if(!Array.isArray(db.boxes)) db={boxes:[]};
-} catch(e) {
- db={boxes:[]};
+const URL="https://mneojzaxzphpuwmbusja.supabase.co";
+const KEY="sb_publishable_9syaYYHbTO_CufWy4tQFUw_-WSGPyqi";
+const db=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let boxes=[],glass=[],stock=[],owner=false;
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+function msg(s){$("status").textContent=s}
+function setOwner(v){owner=v;document.querySelectorAll(".owner").forEach(x=>x.classList.toggle("hidden",!v));$("role").textContent=v?"Owner mode":"Search mode";$("modepill").textContent=v?"Editing enabled":"Search only";$("ownerlogin").classList.toggle("hidden",v);$("ownerlogout").classList.toggle("hidden",!v)}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function load(){
+ try{
+  const [b,g,s]=await Promise.all([db.from("boxes").select("id,box_name,created_at").order("box_name"),db.from("glass_models").select("id,model_name,box_id").order("model_name"),db.from("inventory_items").select("id,category,item_name,location,quantity").order("item_name")]);
+  if(b.error)throw b.error;if(g.error)throw g.error;if(s.error)throw s.error;
+  boxes=b.data||[];glass=g.data||[];stock=s.data||[];
+  $("status").textContent="डेटाबेस कनेक्ट है · "+boxes.length+" Glass Box · "+glass.length+" Glass मॉडल";
+  renderGlass();renderStock();
+ }catch(e){msg("कनेक्शन / टेबल की जाँच ज़रूरी है: "+(e.message||e));}
 }
-
-function save(){
- localStorage.setItem(KEY,JSON.stringify(db));
- render();
+function renderGlass(){
+ $("boxselect").innerHTML='<option value="">Box चुनें</option>'+boxes.map(b=>'<option value="'+b.id+'">'+safe(b.box_name)+'</option>').join("");
+ $("allboxes").innerHTML=boxes.length?boxes.map(b=>'<div class="row"><div><b>'+safe(b.box_name)+'</b><div class="muted">'+glass.filter(m=>m.box_id===b.id).length+' मॉडल</div></div></div>').join(""):"अभी कोई Box नहीं है।";
+ searchGlass();
 }
-
-function clean(s){
- return String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+function searchGlass(){
+ const q=norm($("gsearch").value),host=$("gresults");if(!q){host.textContent="मॉडल का नाम लिखें।";return}
+ const found=glass.filter(m=>norm(m.model_name).includes(q));if(!found.length){host.textContent="यह मॉडल किसी Box में नहीं मिला।";return}
+ const grouped=new Map();found.forEach(m=>{const b=boxes.find(x=>x.id===m.box_id);const name=b?b.box_name:"Box ID "+m.box_id;if(!grouped.has(name))grouped.set(name,[]);grouped.get(name).push(m.model_name)});
+ host.innerHTML=[...grouped].map(([b,ms])=>'<div class="result"><div class="boxname">'+safe(b)+'</div><div class="muted">'+ms.map(safe).join(" · ")+'</div></div>').join("");
 }
-
-function addBox(){
- let name=document.getElementById("boxname").value.trim();
- if(!name){alert("Box नंबर लिखें");return;}
- if(db.boxes.some(b=>b.name.toLowerCase()===name.toLowerCase())){
- alert("यह Box पहले से मौजूद है");return;
- }
- db.boxes.push({name:name,models:[]});
- document.getElementById("boxname").value="";
- save();
- alert("Box सेव हो गया");
-}
-
-function addModels(){
- let index=document.getElementById("boxselect").value;
- if(index===""){alert("पहले Box चुनें");return;}
- let names=document.getElementById("models").value
- .split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
- if(!names.length){alert("मॉडल नाम लिखें");return;}
- let box=db.boxes[Number(index)];
- let existing=new Set(box.models.map(clean));
- let count=0;
- names.forEach(n=>{
-  if(!existing.has(clean(n))){
-   box.models.push(n);
-   existing.add(clean(n));
-   count++;
-  }
- });
- document.getElementById("models").value="";
- save();
- alert(count+" मॉडल सेव हो गए");
-}
-
-function search(){
- let q=clean(document.getElementById("search").value);
- let host=document.getElementById("results");
- host.innerHTML="";
- if(!q){host.textContent="मॉडल सर्च करें।";return;}
- let found=0;
- db.boxes.forEach(b=>{
-  let matches=b.models.filter(m=>clean(m).includes(q));
-  if(matches.length){
-   found++;
-   let div=document.createElement("div");
-   div.className="result";
-   let title=document.createElement("div");
-   title.className="box";
-   title.textContent=b.name;
-   let names=document.createElement("div");
-   names.className="small";
-   names.textContent=matches.join(" · ");
-   div.append(title,names);
-   host.append(div);
-  }
- });
- if(!found) host.textContent="यह मॉडल किसी Box में नहीं मिला।";
-}
-
-function render(){
- let select=document.getElementById("boxselect");
- let old=select.value;
- select.innerHTML='<option value="">Box चुनें</option>';
- db.boxes.forEach((b,i)=>{
-  let op=document.createElement("option");
-  op.value=i;
-  op.textContent=b.name;
-  select.append(op);
- });
- if(db.boxes[Number(old)])select.value=old;
-
- let host=document.getElementById("allboxes");
- host.innerHTML="";
- if(!db.boxes.length){
-  host.textContent="अभी कोई Box नहीं है।";
- }else{
-  db.boxes.forEach((b,i)=>{
-   let row=document.createElement("div");
-   row.className="item";
-   let info=document.createElement("div");
-   let strong=document.createElement("strong");
-   strong.textContent=b.name;
-   let small=document.createElement("div");
-   small.className="small";
-   small.textContent=b.models.length+" मॉडल";
-   info.append(strong,small);
-
-   let actions=document.createElement("div");
-   let edit=document.createElement("button");
-   edit.className="secondary";
-   edit.textContent="Edit";
-   edit.onclick=()=>{
-    let name=prompt("Box नंबर बदलें",b.name);
-    if(name&&name.trim()){
-     b.name=name.trim();save();
-    }
-   };
-   let del=document.createElement("button");
-   del.className="danger";
-   del.textContent="Delete";
-   del.onclick=()=>{
-    if(confirm(b.name+" हटाना है?")){
-     db.boxes.splice(i,1);save();
-    }
-   };
-   actions.append(edit,del);
-   row.append(info,actions);
-   host.append(row);
-  });
- }
- search();
-}
-
-function backup(){
- let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
- let url=URL.createObjectURL(blob);
- let a=document.createElement("a");
- a.href=url;
- a.download="Galaxy-Glass-Backup.json";
- a.click();
- URL.revokeObjectURL(url);
-}
-
-function restore(){
- let file=document.getElementById("restorefile").files[0];
- if(!file){alert("Backup फाइल चुनें");return;}
- let reader=new FileReader();
- reader.onload=()=>{
-  try{
-   let data=JSON.parse(reader.result);
-   if(!data||!Array.isArray(data.boxes)||
-      !data.boxes.every(b=>typeof b.name==="string"&&Array.isArray(b.models)))
-      throw Error();
-   if(confirm("पुराने डेटा की जगह Backup आएगा। जारी रखें?")){
-    db=data;save();alert("Backup Restore हो गया");
-   }
-  }catch(e){alert("गलत Backup फाइल");}
- };
- reader.readAsText(file);
-}
-
-document.getElementById("search").addEventListener("input",search);
-render();
-</script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js");
-  });
-}
-</script>
-
-</body>
-</html>
-
+async function addBox(){const name=$("boxname").value.trim();if(!name)return alert("Box नंबर लिखें");const {error}=await db.from("boxes").insert({box_name:name});if(error)return alert(error.message);$("boxname").value="";await load();alert("Box सेव हो गया");}
+async function addModels(){const id=Number($("boxselect").value);const names=$("models").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!id)return alert("पहले Box चुनें");if(!names.length)return alert("मॉडल लिखें");const existing=new Set(glass.filter(x=>x.box_id===id).map(x=>norm(x.model_name)));const rows=names.filter(n=>!existing.has(norm(n))).map(model_name=>({model_name,box_id:id}));if(!rows.length)return alert("ये मॉडल पहले से इस Box में हैं");const {error}=await db.from("glass_models").insert(rows);if(error)return alert(error.message);$("models").value="";await load();alert(rows.length+" मॉडल सेव हुए");}
+function renderStock(){["covers","accessories","other"].forEach(cat=>{const key=cat==="covers"?"cover":cat==="accessories"?"accessory":"other";const list=stock.filter(x=>x.category===key);const target=cat==="covers"?"coverlist":cat==="accessories"?"alist":"olist";$(target).innerHTML=list.length?list.map(x=>'<div class="row"><div><b>'+safe(x.item_name)+'</b><div class="muted">'+safe(x.location||"जगह नहीं दी")+' · Qty '+Number(x.quantity||0)+'</div></div><button class="danger" onclick="removeStock('+x.id+')">हटाएँ</button></div>').join(""):"अभी स्टॉक खाली है।";});searchStock("cover","csearch","cresults");searchStock("accessory","asearch","aresults");searchStock("other","osearch","oresults")}
+function searchStock(cat,input,out){const q=norm($(input).value);if(!q){$(out).textContent="नाम लिखें।";return}const found=stock.filter(x=>x.category===cat&&norm(x.item_name).includes(q));$(out).innerHTML=found.length?found.map(x=>'<div class="result"><b>'+safe(x.item_name)+'</b><div class="muted">'+safe(x.location||"जगह नहीं दी")+' · Qty '+Number(x.quantity||0)+'</div></div>').join(""):"स्टॉक नहीं मिला।"}
+async function addStock(cat,nameId,qtyId,locId){const item_name=$(nameId).value.trim(),quantity=Number($(qtyId).value||0),location=$(locId).value.trim();if(!item_name)return alert("Item नाम लिखें");const {error}=await db.from("inventory_items").insert({category:cat,item_name,quantity,location});if(error)return alert(error.message);$(nameId).value="";$(qtyId).value=cat==="cover"?"":1;$(locId).value="";await load();alert("स्टॉक सेव हो गया");}
+async function removeStock(id){if(!owner||!confirm("यह स्टॉक हटाना है?"))return;const {error}=await db.from("inventory_items").delete().eq("id",id);if(error)return alert(error.message);await load()}
+$("addbox").onclick=addBox;$("addmodels").onclick=addModels;$("gsearch").oninput=searchGlass;
+$("cadd").onclick=()=>addStock("cover","cmodel","cqty","clocation");$("aadd").onclick=()=>addStock("accessory","aname","aqty","alocation");$("oadd").onclick=()=>addStock("other","oname","oqty","olocation");
+$("csearch").oninput=()=>searchStock("cover","csearch","cresults");$("asearch").oninput=()=>searchStock("accessory","asearch","aresults");$("osearch").oninput=()=>searchStock("other","osearch","oresults");
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===t));document.querySelectorAll(".module").forEach(x=>x.classList.toggle("hidden",x.id!==t.dataset.tab))});
+$("setupPin").onclick=()=>{const p=prompt("नया Owner PIN बनाएं (कम से कम 4 अंक)");if(!p||p.length<4)return alert("कम से कम 4 अंक का PIN रखें");localStorage.setItem("galaxy_owner_pin",p);alert("इस डिवाइस पर PIN सेव हो गया।");};
+$("unlock").onclick=()=>{const saved=localStorage.getItem("galaxy_owner_pin");if(!saved)return alert("पहले PIN बनाएं");if($("pin").value!==saved)return alert("गलत PIN");setOwner(true);$("pin").value=""};
+$("lock").onclick=()=>setOwner(false);
+load();
+</script></body></html>
