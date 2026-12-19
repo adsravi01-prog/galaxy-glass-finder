@@ -73,9 +73,15 @@ async function load(){
 }
 function renderGlass(){
  $("boxselect").innerHTML='<option value="">Box चुनें</option>'+boxes.map(b=>'<option value="'+b.id+'">'+safe(b.box_name)+'</option>').join("");
- $("allboxes").innerHTML=boxes.length?boxes.map(b=>'<div class="row"><div><b>'+safe(b.box_name)+'</b><div class="muted">'+glass.filter(m=>m.box_id===b.id).length+' मॉडल</div></div></div>').join(""):"अभी कोई Box नहीं है।";
+ $("allboxes").innerHTML=boxes.length?boxes.map(b=>{const ms=glass.filter(m=>m.box_id===b.id);return '<div class="card" style="margin:10px 0;padding:12px"><div class="topline"><div><b>'+safe(b.box_name)+'</b><div class="muted">'+ms.length+' मॉडल</div></div><div style="display:flex;gap:6px"><button class="light" data-action="edit-box" data-id="'+b.id+'">नाम बदलें</button><button class="danger" data-action="delete-box" data-id="'+b.id+'">Box हटाएँ</button></div></div><div style="margin-top:8px">'+(ms.length?ms.map(m=>'<div class="row"><span>'+safe(m.model_name)+'</span><div style="display:flex;gap:6px"><button class="light" data-action="edit-model" data-id="'+m.id+'">Edit</button><button class="danger" data-action="delete-model" data-id="'+m.id+'">हटाएँ</button></div></div>').join(''):'<div class="muted">कोई मॉडल नहीं</div>')+'</div></div>'}).join(''):"अभी कोई Box नहीं है।";
  searchGlass();
 }
+
+async function editBox(id){const b=boxes.find(x=>x.id===Number(id));if(!b)return;const name=prompt("Box का नया नाम लिखें",b.box_name);if(name===null)return;if(!name.trim())return alert("Box नाम खाली नहीं हो सकता");const {error}=await db.from("boxes").update({box_name:name.trim()}).eq("id",id);if(error)return alert(error.message);await load();alert("Box का नाम बदल गया");}
+async function deleteBox(id){const b=boxes.find(x=>x.id===Number(id));if(!b)return;if(!confirm(b.box_name+" और उसमें मौजूद सभी मॉडल हटाने हैं? यह वापस नहीं होगा।"))return;const a=await db.from("glass_models").delete().eq("box_id",id);if(a.error)return alert(a.error.message);const d=await db.from("boxes").delete().eq("id",id);if(d.error)return alert(d.error.message);await load();alert("Box और उसके मॉडल हट गए");}
+async function editModel(id){const m=glass.find(x=>x.id===Number(id));if(!m)return;const name=prompt("मॉडल का सही नाम लिखें",m.model_name);if(name===null)return;if(!name.trim())return alert("मॉडल नाम खाली नहीं हो सकता");const {error}=await db.from("glass_models").update({model_name:name.trim()}).eq("id",id);if(error)return alert(error.message);await load();alert("मॉडल अपडेट हो गया");}
+async function deleteModel(id){const m=glass.find(x=>x.id===Number(id));if(!m)return;if(!confirm(m.model_name+" को इस Box से हटाना है?"))return;const {error}=await db.from("glass_models").delete().eq("id",id);if(error)return alert(error.message);await load();alert("मॉडल हट गया");}
+$("allboxes").onclick=e=>{const btn=e.target.closest("button[data-action]");if(!btn)return;const id=btn.dataset.id;const action=btn.dataset.action;if(action==="edit-box")editBox(id);if(action==="delete-box")deleteBox(id);if(action==="edit-model")editModel(id);if(action==="delete-model")deleteModel(id);};
 function searchGlass(){
  const q=norm($("gsearch").value),host=$("gresults");if(!q){host.textContent="मॉडल का नाम लिखें।";return}
  const found=glass.filter(m=>norm(m.model_name).includes(q));if(!found.length){host.textContent="यह मॉडल किसी Box में नहीं मिला।";return}
