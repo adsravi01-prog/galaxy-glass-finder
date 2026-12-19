@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "galaxy-glass-v1";
+const CACHE_NAME = "galaxy-store-v2";
 
 self.addEventListener("install", event => {
   event.waitUntil(
