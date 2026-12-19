@@ -15,6 +15,7 @@
 <section id="glass" class="module">
 <div class="card"><h2>ग्लास मॉडल खोजें</h2><input id="gsearch" placeholder="जैसे Samsung A15" autocomplete="off"><div id="gresults" class="muted" style="margin-top:10px">मॉडल का नाम लिखें।</div></div>
 <div class="card owner hidden"><h2>नया Box जोड़ें</h2><input id="boxname" placeholder="जैसे Box-017"><button id="addbox">+ Box जोड़ें</button></div>
+<div class="card owner hidden"><h2>Glass Backup बदलें</h2><div class="notice">पुराने सभी Glass Box और मॉडल हटाकर backup का डेटा लगाया जाएगा। Cover, Accessories और Other Stock सुरक्षित रहेंगे।</div><label>Galaxy Glass Backup JSON फाइल</label><input id="backupFile" type="file" accept=".json,application/json"><button id="importBackup" class="danger">पुराना Glass डेटा हटाकर Backup लगाएँ</button></div>
 <div class="card owner hidden"><h2>Box में मॉडल जोड़ें</h2><label>Box चुनें</label><select id="boxselect"><option value="">Box चुनें</option></select><label>मॉडल नाम (हर लाइन में एक)</label><textarea id="models" rows="5" placeholder="Samsung A15&#10;Vivo Y16&#10;Redmi 13C"></textarea><button id="addmodels">मॉडल सेव करें</button></div>
 <div class="card"><h2>सभी Glass Box</h2><div id="allboxes" class="muted">लोड हो रहा है…</div></div>
 </section>
@@ -90,11 +91,30 @@ function searchGlass(){
 }
 async function addBox(){const name=$("boxname").value.trim();if(!name)return alert("Box नंबर लिखें");const {error}=await db.from("boxes").insert({box_name:name});if(error)return alert(error.message);$("boxname").value="";await load();alert("Box सेव हो गया");}
 async function addModels(){const id=Number($("boxselect").value);const names=$("models").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!id)return alert("पहले Box चुनें");if(!names.length)return alert("मॉडल लिखें");const existing=new Set(glass.filter(x=>x.box_id===id).map(x=>norm(x.model_name)));const rows=names.filter(n=>!existing.has(norm(n))).map(model_name=>({model_name,box_id:id}));if(!rows.length)return alert("ये मॉडल पहले से इस Box में हैं");const {error}=await db.from("glass_models").insert(rows);if(error)return alert(error.message);$("models").value="";await load();alert(rows.length+" मॉडल सेव हुए");}
+async function importGlassBackup(){
+ const file=$("backupFile").files[0];if(!file)return alert("पहले JSON backup फाइल चुनें");
+ let backup;try{backup=JSON.parse(await file.text())}catch(e){return alert("JSON फाइल पढ़ने में दिक्कत है")}
+ if(!Array.isArray(backup.boxes)||!backup.boxes.length)return alert("Backup में boxes नहीं मिले");
+ if(backup.boxes.some(b=>!b.name||!Array.isArray(b.models)))return alert("Backup का format सही नहीं है");
+ const total=backup.boxes.reduce((n,b)=>n+b.models.length,0);
+ if(!confirm("पुराने सभी Glass Box और मॉडल हटाकर "+backup.boxes.length+" Box और "+total+" मॉडल लगाए जाएँ? यह बदलाव वापस नहीं होगा।"))return;
+ $("importBackup").disabled=true;$("importBackup").textContent="Backup लगाया जा रहा है…";
+ try{
+  const d1=await db.from("glass_models").delete().not("id","is",null);if(d1.error)throw d1.error;
+  const d2=await db.from("boxes").delete().not("id","is",null);if(d2.error)throw d2.error;
+  const inserted=await db.from("boxes").insert(backup.boxes.map(b=>({box_name:String(b.name)}))).select("id,box_name");if(inserted.error)throw inserted.error;
+  const ids=new Map(inserted.data.map(b=>[b.box_name,b.id]));
+  const rows=[];backup.boxes.forEach(b=>b.models.forEach(m=>{if(typeof m==="string"&&m.trim())rows.push({model_name:m,box_id:ids.get(String(b.name))})}));
+  for(let i=0;i<rows.length;i+=100){const part=await db.from("glass_models").insert(rows.slice(i,i+100));if(part.error)throw part.error;}
+  $("backupFile").value="";await load();alert("Backup सफलतापूर्वक लग गया: "+backup.boxes.length+" Box और "+rows.length+" मॉडल।");
+ }catch(e){alert("Backup पूरा नहीं हो पाया: "+(e.message||e)+"। डेटा जाँचने के लिए Refresh करें।");}
+ finally{$("importBackup").disabled=false;$("importBackup").textContent="पुराना Glass डेटा हटाकर Backup लगाएँ";}
+}
 function renderStock(){["covers","accessories","other"].forEach(cat=>{const key=cat==="covers"?"cover":cat==="accessories"?"accessory":"other";const list=stock.filter(x=>x.category===key);const target=cat==="covers"?"coverlist":cat==="accessories"?"alist":"olist";$(target).innerHTML=list.length?list.map(x=>'<div class="row"><div><b>'+safe(x.item_name)+'</b><div class="muted">'+safe(x.location||"जगह नहीं दी")+' · Qty '+Number(x.quantity||0)+'</div></div><button class="danger" onclick="removeStock('+x.id+')">हटाएँ</button></div>').join(""):"अभी स्टॉक खाली है।";});searchStock("cover","csearch","cresults");searchStock("accessory","asearch","aresults");searchStock("other","osearch","oresults")}
 function searchStock(cat,input,out){const q=norm($(input).value);if(!q){$(out).textContent="नाम लिखें।";return}const found=stock.filter(x=>x.category===cat&&norm(x.item_name).includes(q));$(out).innerHTML=found.length?found.map(x=>'<div class="result"><b>'+safe(x.item_name)+'</b><div class="muted">'+safe(x.location||"जगह नहीं दी")+' · Qty '+Number(x.quantity||0)+'</div></div>').join(""):"स्टॉक नहीं मिला।"}
 async function addStock(cat,nameId,qtyId,locId){const item_name=$(nameId).value.trim(),quantity=Number($(qtyId).value||0),location=$(locId).value.trim();if(!item_name)return alert("Item नाम लिखें");const {error}=await db.from("inventory_items").insert({category:cat,item_name,quantity,location});if(error)return alert(error.message);$(nameId).value="";$(qtyId).value=cat==="cover"?"":1;$(locId).value="";await load();alert("स्टॉक सेव हो गया");}
 async function removeStock(id){if(!owner||!confirm("यह स्टॉक हटाना है?"))return;const {error}=await db.from("inventory_items").delete().eq("id",id);if(error)return alert(error.message);await load()}
-$("addbox").onclick=addBox;$("addmodels").onclick=addModels;$("gsearch").oninput=searchGlass;
+$("addbox").onclick=addBox;$("addmodels").onclick=addModels;$("importBackup").onclick=importGlassBackup;$("gsearch").oninput=searchGlass;
 $("cadd").onclick=()=>addStock("cover","cmodel","cqty","clocation");$("aadd").onclick=()=>addStock("accessory","aname","aqty","alocation");$("oadd").onclick=()=>addStock("other","oname","oqty","olocation");
 $("csearch").oninput=()=>searchStock("cover","csearch","cresults");$("asearch").oninput=()=>searchStock("accessory","asearch","aresults");$("osearch").oninput=()=>searchStock("other","osearch","oresults");
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===t));document.querySelectorAll(".module").forEach(x=>x.classList.toggle("hidden",x.id!==t.dataset.tab))});
