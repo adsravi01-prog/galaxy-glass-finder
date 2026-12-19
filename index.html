@@ -43,16 +43,30 @@ const KEY="sb_publishable_9syaYYHbTO_CufWy4tQFUw_-WSGPyqi";
 const db=window.supabase.createClient(URL,KEY);
 const $=id=>document.getElementById(id);
 let boxes=[],glass=[],stock=[],owner=false;
+const legacySeed=[["BOX-001","1+ / OP / RM","Nord CE3 Lite; Nord N30; F23 5G; Nord N30 SE; C55; iQOO Z11X; A6; A6 Pro; A6T Pro; A6 4G/5G; A6S 4G/5G; Y31D; Y500; Y51 Pro; Narzo 90X; K14X 5G; Narzo N55; Narzo 70X; C85; C85R"],["BOX-002","VO","V70 Elite; iQOO 15R; iQOO Z1 Turbo; iQOO 15; POCO X8 Pro; S60; S60E"],["BOX-003","OP","Reno 13; Reno 14; Reno 14F; F31 Pro 5G; Reno 15C; Reno 15 5G; Reno 15F; Narzo 90; Realme 16; F33; A6S Pro; F31; Reno 15FS; F33 Pro; Reno 16F; Reno 16FS; Reno 16C"],["BOX-004","OP","A6X; A6 Pro; A6T Pro 4G; A6T 4G/5G; A6 4G/5G; A6S 4G/5G; Y31D; Y500; Y51 Pro; iQOO Z11X; C85; C85R; Narzo 90X; K14X 5G"],["BOX-005","RM","9; 9A; 9C; Mi 10A; F13; M13; POCO C3; C31; Realme C31; RM A2; F23 5G; M23; A23; A13; C20; C21; RM A2+; A11A1+; E13; POCO C50; C51"],["BOX-006","OP / VO","F17; F15; A73; 2020; A9; V20SE; N21; N21 5G; N21E; N21S; N23E; N25E; Reno 3; Y73S; Y73 4G; Y71; T1 Pro; Y75 4G; T1 44W; iQOO Z6 Pro"],["BOX-007","RM","Redmi 15 4G/5G; POCO M7+; Redmi Note 15R"],["BOX-008","1+ / RM / OP","Nord CE3 Lite; Nord N30; F23 5G; Nord N30 SE; C55; C67 4G/5G; Narzo 60X; 11X 5G; 11 5G; Narzo N55; 12 5G; 12X 5G; 12 Lite; Narzo 70X; C65; V60; V60S; Narzo N65"],["BOX-009","RM","Redmi 15C 4G; Redmi 15C 5G; Redmi 15R; Redmi R70 5G; R70M; POCO C85 5G; POCO C81; C81 Pro; Redmi A7 Pro"],["BOX-010","SAM","A20; A30; A50; M30; M30S; A50S; M50S; M10S; M21; M21S; A30S; F41; M31 Prime; M31; M50"],["BOX-011","SAM","A34 5G"],["BOX-012","OP / VO","REAN 5; C33; C30S; C30; 9; 5C; Y6; Y755; Y22; Y22S; Y35T1 6G; Y11S; Y12A; Y12S; Y12S 2021; Y169; Y30 6G; Y20A; Y32; Y20G; Y66 6G; Y21; Y21E; Y21S; YT7; Y20; 31; Y33T; Y318 5G; Y21G; Y33S; Y3S 2021; Y514; Y33E; Y61 2020; Y62 6G; Y55S 5G; Y15C; T2"],["BOX-013","VO","Y11; M12; Y15; 17; 13"],["BOX-014","RM","9; 9A; 9C; Mi 10A; F13; M13; POCO C3; C31; Realme C31; RM A2; F23 5G; M23; A23; A13; C20; C21; RM A2+; A1; A1+; E13; POCO C50; C51"],["BOX-015","REALME / OP / 1+","5; 51; 5S; A92020; A52020; C3; C31; C11; C12; C15; C20; C20A; C21; C21Y; C25; C25S; C25Y; 30A; 501; 50A; 5A PRIME; 50 5G; OP-A15; A15S; A16; A16S; A11X; A8; A11; A31; A35; A53S 5G; A54S; A55; A55 5G; A55S 5G; A56 5G; A57 2022; A77; A03S; A03 CORE; A23; M23; F23 5G; A32 5G; M32 5G; M33 5G; Nord N20"],["BOX-016","REALME / VO / SAM","5; C33; C30S; C30; 91 5G; Y16; Y75S; Y22S; Y02S; Y35; Y71 5G; Y11S; Y12A; Y12S; Y12S 2021; Y15S; Y30 5G; Y20; Y20I; Y32; Y20G; Y55 5G; Y21; Y21E; Y21S; Y21T; Y77; Y20T; Y31; Y33T; Y31S 5G; Y21G; Y30S; Y3S 2021; Y51A; Y33E; Y51 2020; 152 5G; Y76 5G; Y55S 5G; Y15C; 12X; Y54S; Y74S; Y76S; Y72 5G; Y02; 727; 71X40; Q00 26; 1000 25X; Samsung A12; A02S; A02 5G; A03 CORE; M12; M33; A32 5G; F13; M02; M02S; A77; 12.21"]];
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function msg(s){$("status").textContent=s}
 function setOwner(v){owner=v;document.querySelectorAll(".owner").forEach(x=>x.classList.toggle("hidden",!v));$("role").textContent=v?"Owner mode":"Search mode";$("modepill").textContent=v?"Editing enabled":"Search only";$("ownerlogin").classList.toggle("hidden",v);$("ownerlogout").classList.toggle("hidden",!v)}
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function importLegacyModels(){
+ const existingNames=new Set(boxes.map(b=>norm(b.box_name)));
+ const missingBoxes=legacySeed.filter(([name])=>!existingNames.has(norm(name))).map(([box_name])=>({box_name}));
+ if(missingBoxes.length){const {error}=await db.from("boxes").insert(missingBoxes);if(error)throw error;}
+ const refreshed=await db.from("boxes").select("id,box_name,created_at").order("box_name");if(refreshed.error)throw refreshed.error;boxes=refreshed.data||[];
+ const byName=new Map(boxes.map(b=>[norm(b.box_name),b.id]));
+ const rows=[];
+ legacySeed.forEach(([boxName,brand,models])=>{const boxId=byName.get(norm(boxName));if(boxId)models.split(";").forEach(model=>{const modelName=model.trim();if(modelName)rows.push({model_name:modelName,box_id:boxId});});});
+ msg("पुराने रिकॉर्ड के मॉडल Supabase में सेव हो रहे हैं…");
+ for(let i=0;i<rows.length;i+=100){const {error}=await db.from("glass_models").insert(rows.slice(i,i+100));if(error)throw error;}
+ const refreshedModels=await db.from("glass_models").select("id,model_name,box_id").order("model_name");if(refreshedModels.error)throw refreshedModels.error;glass=refreshedModels.data||[];
+}
 async function load(){
  try{
   const requests=Promise.all([db.from("boxes").select("id,box_name,created_at").order("box_name"),db.from("glass_models").select("id,model_name,box_id").order("model_name"),db.from("inventory_items").select("id,category,item_name,location,quantity").order("item_name")]);
   const [b,g,s]=await Promise.race([requests,new Promise((_,reject)=>setTimeout(()=>reject(new Error("डेटाबेस से जवाब आने में 15 सेकंड से अधिक लग रहे हैं।")),15000))]);
   if(b.error)throw b.error;if(g.error)throw g.error;if(s.error)throw s.error;
   boxes=b.data||[];glass=g.data||[];stock=s.data||[];
+  if(glass.length===0){await importLegacyModels();}
   $("status").textContent="डेटाबेस कनेक्ट है · "+boxes.length+" Glass Box · "+glass.length+" Glass मॉडल";
   renderGlass();renderStock();
  }catch(e){msg("कनेक्शन / टेबल की जाँच ज़रूरी है: "+(e.message||e));}
