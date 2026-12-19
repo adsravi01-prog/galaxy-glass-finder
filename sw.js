@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "galaxy-store-v6";
+const CACHE_NAME = "galaxy-store-v7";
 
 self.addEventListener("install", event => {
   event.waitUntil(
